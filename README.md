@@ -4,6 +4,8 @@ A five-second, closed-loop engine and cooling simulation in C11. Two POSIX
 threads run a 50 Hz control loop. Inject a sensor dropout, heat spike or slow
 controller and inspect the resulting torque commands and deadline misses.
 
+**Quick demo** — Run `make dashboard` in a Linux terminal for live gauges, fault states and deadline statistics.
+
 ## Run on Fedora
 
 ```sh
@@ -123,3 +125,12 @@ Reset and watch PD12 green (normal), PD13 orange (hot), green, then PD14
 red (fault) in a repeating five-second cycle. Inspect telemetry in the
 debugger for the torque limit and five-sample fault recovery. Other boards
 need matching GPIO assignments. Only cross-compilation has been verified.
+
+## V6 · Live dashboard
+
+Run `make dashboard` in a terminal at least 65 columns wide. Watch torque
+drop during overheating and the coolant gauge disappear on sensor loss.
+The last frame stays visible. Read build/summary.log for the transition
+times. For other scenarios use `ECU_LIVE=1 ./ecu heat 2>build/summary.log | build/dashboard`
+after the first build. Redirecting dashboard output preserves every frame as
+plain text. Without ECU_LIVE the simulator buffers samples for offline analysis.

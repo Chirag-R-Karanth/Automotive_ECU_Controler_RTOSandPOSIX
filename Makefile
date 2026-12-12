@@ -9,6 +9,6 @@ test: ecu test-ecu
 	./ecu demo > demo.csv
 	awk -F, -f tests/check.awk demo.csv
 clean:
-	$(RM) ecu test-ecu demo.csv
+	$(RM) ecu test-ecu demo.csv build/can build/inversion build/dashboard build/obd build/summary.log build/f407.elf
 
 include $(wildcard labs/*.mk)
