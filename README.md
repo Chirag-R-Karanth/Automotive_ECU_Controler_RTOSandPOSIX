@@ -44,7 +44,7 @@ The CSV time_ms column is scheduled time. response_ms measures elapsed time
 from that release through the ECU decision, including any backlog. A miss
 means response exceeded 20 ms. The default Linux scheduler provides no
 hard deadline guarantee. These RTOS concepts run on POSIX Linux.
-The project contains no board firmware or vehicle interface.
+The optional STM32 firmware is described below. Neither target connects to a vehicle.
 
 ## Controller rules
 
@@ -102,3 +102,24 @@ Replace 03 with 010C (RPM × 4), 0105 (coolant + 40, NO DATA if invalid)
 or 0149 (pedal position scaled to 255). Each row shows simulated time in
 milliseconds followed by a hex application payload for that request.
 This subset omits ISO-TP framing, physical transport and emissions validation.
+
+## V5 · STM32F407VG and FreeRTOS
+
+Use Arm GNU Toolchain with newlib headers, git and make. From the repo root:
+
+```sh
+git clone --depth 1 --branch V11.1.0 https://github.com/FreeRTOS/FreeRTOS-Kernel.git build/FreeRTOS-Kernel
+make firmware
+```
+
+The target is the STM32F4 Discovery with STM32F407VG, reset clock 16 MHz
+HSI and no bootloader. The ELF includes a vector table, startup code and
+FreeRTOS Cortex-M4F port. A 20 ms sensor task sends synthetic readings
+through a queue to a higher-priority task running the same ecu_step as Linux.
+
+For bench validation load build/f407.elf with an ST-Link debugger on a
+dedicated development board. Loading replaces the existing firmware.
+Reset and watch PD12 green (normal), PD13 orange (hot), green, then PD14
+red (fault) in a repeating five-second cycle. Inspect telemetry in the
+debugger for the torque limit and five-sample fault recovery. Other boards
+need matching GPIO assignments. Only cross-compilation has been verified.
