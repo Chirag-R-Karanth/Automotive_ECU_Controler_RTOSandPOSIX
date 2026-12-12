@@ -1,5 +1,7 @@
 # Automotive ECU simulator
 
+**[Start here — STM32 verification lab](verification/README.md)** · Run `make verify` after setup to check the firmware in Renode.
+
 A five-second, closed-loop engine and cooling simulation in C11. Two POSIX
 threads run a 50 Hz control loop. Inject a sensor dropout, heat spike or slow
 controller and inspect the resulting torque commands and deadline misses.
@@ -124,7 +126,7 @@ dedicated development board. Loading replaces the existing firmware.
 Reset and watch PD12 green (normal), PD13 orange (hot), green, then PD14
 red (fault) in a repeating five-second cycle. Inspect telemetry in the
 debugger for the torque limit and five-sample fault recovery. Other boards
-need matching GPIO assignments. Only cross-compilation has been verified.
+need matching GPIO assignments. Renode checks passed. Physical board testing remains open.
 
 ## V6 · Live dashboard
 

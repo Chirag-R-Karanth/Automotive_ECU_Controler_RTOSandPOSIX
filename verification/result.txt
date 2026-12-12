@@ -1,0 +1,14 @@
+  500 ms  tick=  499  PD12  torque=80%  fan=0  good=5
+ 1500 ms  tick= 1499  PD13  torque=25%  fan=1  good=5
+ 2500 ms  tick= 2500  PD12  torque=80%  fan=0  good=5
+ 3500 ms  tick= 3500  PD14  torque= 0%  fan=1  good=0
+ 4070 ms  tick= 4070  PD14  torque= 0%  fan=1  good=4
+ 4090 ms  tick= 4090  PD12  torque=80%  fan=0  good=5
+ 5500 ms  tick= 5500  PD12  torque=80%  fan=0  good=5
+ 6500 ms  tick= 6500  PD13  torque=25%  fan=1  good=5
+ 7500 ms  tick= 7500  PD12  torque=80%  fan=0  good=5
+ 8500 ms  tick= 8500  PD14  torque= 0%  fan=1  good=0
+ 9070 ms  tick= 9070  PD14  torque= 0%  fan=1  good=4
+ 9090 ms  tick= 9090  PD12  torque=80%  fan=0  good=5
+10100 ms  tick=10100  PD12  torque=80%  fan=0  good=5
+PASS  13 STM32F4 checkpoints

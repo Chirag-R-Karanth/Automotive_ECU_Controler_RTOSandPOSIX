@@ -10,3 +10,7 @@ firmware:
 	  $(KERNEL)/tasks.c $(KERNEL)/queue.c $(KERNEL)/list.c $(PORT)/port.c \
 	  $(KERNEL)/portable/MemMang/heap_4.c -lgcc -o build/f407.elf
 	arm-none-eabi-size build/f407.elf
+
+.PHONY: verify
+verify: firmware
+	python3 verification/check.py
