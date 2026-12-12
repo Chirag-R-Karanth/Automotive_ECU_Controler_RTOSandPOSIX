@@ -70,3 +70,14 @@ Start with tests/test.c and src/ecu.c. Try adding a warning at 105 °C
 that clears at 101 °C. Write a test for the transition before changing the
 controller. For an STM32F407VG port, keep ecu_step and replace the POSIX
 runtime in src/main.c with FreeRTOS tasks and queues.
+
+## V2 · SocketCAN
+
+Run `make build/can` then `ECU_LIVE=1 ./ecu demo | build/can` for offline
+CAN text. For virtual bus transmission install can-utils, run
+`sudo modprobe vcan`, `sudo ip link add vcan0 type vcan` and
+`sudo ip link set vcan0 up` once per boot. Monitor with `candump vcan0`
+while running `ECU_LIVE=1 ./ecu demo | build/can vcan0` in another terminal.
+Use only a virtual interface. ID 321 hex carries big-endian RPM (two bytes),
+coolant + 40, pedal %, torque %, fan, validity and deadline miss.
+Live mode prints after each decision, so pipe backpressure can affect timing.

@@ -10,3 +10,5 @@ test: ecu test-ecu
 	awk -F, -f tests/check.awk demo.csv
 clean:
 	$(RM) ecu test-ecu demo.csv
+
+include $(wildcard labs/*.mk)

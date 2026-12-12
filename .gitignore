@@ -1,3 +1,4 @@
 /ecu
 /test-ecu
 /*.csv
+/build/
