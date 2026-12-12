@@ -92,3 +92,13 @@ the medium task wakes the high task, and the high task blocks on the lock.
 Compare about 35 ms (medium plus low CPU work) with about 5 ms when
 priority inheritance boosts the owner. Default scheduling does not impose
 this ordering. This standalone experiment leaves the ECU scheduler unchanged.
+
+## V4 · OBD-II scan simulation
+
+Run `make build/obd`, then `./ecu demo | build/obd 03 | tail -1`.
+Expect `4980 43 02 02 17 01 15` for two stored codes, P0217 (overheat)
+and P0115 (coolant sensor circuit). Codes persist until the process ends.
+Replace 03 with 010C (RPM × 4), 0105 (coolant + 40, NO DATA if invalid)
+or 0149 (pedal position scaled to 255). Each row shows simulated time in
+milliseconds followed by a hex application payload for that request.
+This subset omits ISO-TP framing, physical transport and emissions validation.
