@@ -1,1 +1,72 @@
-# Automotive_ECU_Controler_RTOSandPOSIX
+# Automotive ECU simulator
+
+A five-second, closed-loop engine and cooling simulation in C11. Two POSIX
+threads run a 50 Hz control loop. Inject a sensor dropout, heat spike or slow
+controller and inspect the resulting torque commands and deadline misses.
+
+## Run on Fedora
+
+```sh
+sudo dnf install gcc make gawk
+make
+./ecu demo > run.csv
+awk -F, 'NR == 1 || $6 != last || $10 { print; last = $6 }' run.csv
+make test
+```
+
+The program buffers 250 records, then prints CSV to stdout and a summary to
+stderr. Run without arguments for the combined demo. No hardware or elevated
+scheduling privileges are needed.
+
+| Argument | Experiment | What to look for |
+| --- | --- | --- |
+| drive | Pedal steps from 30% to 85% to 10% | RPM lags torque |
+| heat | Extra heat from 1.00 to 1.70 s | Fan starts, torque falls, engine cools |
+| fault | Sensor disconnected from 3.00 to 3.50 s | Zero torque until five consecutive valid samples |
+| delay | Controller sleeps 35 ms at 4.20 s | At least one missed 20 ms deadline |
+| demo | All three disturbances | Compare recovery from each event |
+
+## How it works
+
+```text
+  engine thread  ─── sample ready ───▶  ECU thread
+  RPM, coolant                          mode, fan, torque
+                 ◀── command ready ───
+```
+
+The engine waits for each absolute CLOCK_MONOTONIC release. A pair of
+semaphores transfers ownership of each record. The engine waits for the
+command before advancing the model, so late cycles catch up in order.
+The main thread joins both workers before printing. This keeps terminal
+I/O outside the measured loop.
+
+The CSV time_ms column is scheduled time. response_ms measures elapsed time
+from that release through the ECU decision, including any backlog. A miss
+means response exceeded 20 ms. The default Linux scheduler provides no
+hard deadline guarantee. These RTOS concepts run on POSIX Linux.
+The project contains no board firmware or vehicle interface.
+
+## Controller rules
+
+- In NORMAL, pedal demand maps to a torque request clamped to 0–100%.
+- Fan switches on at 98 °C and off at 92 °C. Separate thresholds prevent chatter.
+- HOT starts at 110 °C and limits torque to 25% until coolant reaches 100 °C.
+- SENSOR_FAULT takes priority for disconnected or out-of-range readings
+  outside −40 to 150 °C. It forces the fan on and requests zero torque.
+  On the fifth valid reading, temperatures above 100 °C select HOT.
+  The trace retains model temperature even when valid is zero.
+
+The accelerated thermal model and thresholds are illustrative. Use only for
+software experiments. The model has no physical calibration or safety validation.
+
+## Reproduce and extend
+
+On one Debian Linux test run the demo entered HOT at 1400 ms, recovered at
+2180 ms, entered SENSOR_FAULT at 3000 ms and recovered at 3580 ms.
+Timing varies with host load. The integration test checks the injected
+delay without assuming a fixed total number of misses.
+
+Start with tests/test.c and src/ecu.c. Try adding a warning at 105 °C
+that clears at 101 °C. Write a test for the transition before changing the
+controller. For an STM32F407VG port, keep ecu_step and replace the POSIX
+runtime in src/main.c with FreeRTOS tasks and queues.
