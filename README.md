@@ -81,3 +81,14 @@ while running `ECU_LIVE=1 ./ecu demo | build/can vcan0` in another terminal.
 Use only a virtual interface. ID 321 hex carries big-endian RPM (two bytes),
 coolant + 40, pedal %, torque %, fan, validity and deadline miss.
 Live mode prints after each decision, so pipe backpressure can affect timing.
+
+## V3 · Priority inversion
+
+Run `make build/inversion && build/inversion` for a smoke test. On a Linux
+development host with permission for RT priority 3, run
+`build/inversion --fifo`. Check `ulimit -r` if permission is denied.
+All workers inherit one CPU affinity. Under FIFO the low task holds a lock,
+the medium task wakes the high task, and the high task blocks on the lock.
+Compare about 35 ms (medium plus low CPU work) with about 5 ms when
+priority inheritance boosts the owner. Default scheduling does not impose
+this ordering. This standalone experiment leaves the ECU scheduler unchanged.
