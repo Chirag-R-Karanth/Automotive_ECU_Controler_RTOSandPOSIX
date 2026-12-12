@@ -24,6 +24,7 @@ typedef struct {
 typedef struct {
     sem_t sample, command;
     Scenario scenario;
+    bool live;
     int64_t start;
     Record trace[STEPS];
 } Simulation;
@@ -69,6 +70,17 @@ static int64_t release(const Simulation *sim, int i)
     return sim->start + i * PERIOD * MS;
 }
 
+static void emit(const Record *r, int i)
+{
+    const char *names[] = {"NORMAL", "HOT", "SENSOR_FAULT"};
+    Controller c = r->output;
+    double ms = (double)r->response / MS;
+    bool late = r->response > PERIOD * MS;
+        printf("%d,%d,%d,%d,%d,%s,%d,%d,%.3f,%d\n", i * PERIOD,
+               r->input.pedal_pct, r->rpm, r->input.coolant_c,
+               r->input.sensor_valid, names[c.mode], c.torque_pct, c.fan, ms, late);
+}
+
 static void *engine(void *arg)
 {
     Simulation *sim = arg;
@@ -83,6 +95,7 @@ static void *engine(void *arg)
         r->rpm = (int)rpm;
         give(&sim->sample);
         take(&sim->command);
+        if (sim->live) emit(r, i);
 
         // Accelerated toy plant. Each command affects the next sample.
         rpm += (800 + 55 * r->output.torque_pct - rpm) * 0.09;
@@ -116,7 +129,6 @@ static int report(const Simulation *sim)
     const char *names[] = {"NORMAL", "HOT", "SENSOR_FAULT"};
     int missed = 0;
     double worst = 0;
-    puts("time_ms,pedal_pct,rpm,coolant_c,valid,mode,torque_pct,fan,response_ms,miss");
     for (int i = 0; i < STEPS; ++i) {
         const Record *r = &sim->trace[i];
         Controller c = r->output;
@@ -126,9 +138,7 @@ static int report(const Simulation *sim)
         if (ms > worst) worst = ms;
         if (!i || c.mode != sim->trace[i-1].output.mode)
             fprintf(stderr, "%4d ms  %s\n", i * PERIOD, names[c.mode]);
-        printf("%d,%d,%d,%d,%d,%s,%d,%d,%.3f,%d\n", i * PERIOD,
-               r->input.pedal_pct, r->rpm, r->input.coolant_c,
-               r->input.sensor_valid, names[c.mode], c.torque_pct, c.fan, ms, late);
+        if (!sim->live) emit(r, i);
     }
     fprintf(stderr, "Peak response %.3f ms | missed %d/%d deadlines\n",
             worst, missed, STEPS);
@@ -149,6 +159,9 @@ int main(int argc, char **argv)
         sim.scenario = (Scenario)i;
     }
     if (sem_init(&sim.sample, 0, 0) || sem_init(&sim.command, 0, 0)) check(errno);
+    sim.live = getenv("ECU_LIVE") != NULL;
+    if (sim.live) setvbuf(stdout, NULL, _IOLBF, 0);
+    puts("time_ms,pedal_pct,rpm,coolant_c,valid,mode,torque_pct,fan,response_ms,miss");
     pthread_t plant, worker;
     sim.start = now() + 50 * MS;
     check(pthread_create(&worker, NULL, control, &sim));
